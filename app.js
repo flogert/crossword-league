@@ -57,7 +57,7 @@ $('sound').onclick=()=>{muted=!muted;showSound();save();sound([440,660]);};
 $('helpBtn').onclick=()=>modal('How to play',
   el('p','Find the champion from the lore clues and identify their skin from the scene. You can guess at any time.'),
   el('p','Select a square and type. Tap a crossing again to switch direction. Arrow keys move through the grid. Enter moves to the next clue. Skip any locked letters as you type.'),
-  el('p','Correct words lock in teal and uncover two tiles, starting at the edges. A red word needs a correction. The lightbulb fills one letter, up to three times per round.'),
+  el('p','Each correct word locks in teal and reveals a strip along all four edges. The center opens last. A red word needs a correction. The lightbulb fills one letter, up to three times per round.'),
   el('p','You have five guesses. A correct champion stays selected. Guess both names to win and keep your streak.'),
   el('small','Eight themed crosswords rotate without repeating until the deck is exhausted. Your progress is saved on this device. This independent fan game is not endorsed by Riot Games.'));
 $('stats').onclick=()=>modal('Your record',el('p','Rounds won · '+game.wins),el('p','Current streak · '+game.streak),el('p','Best streak · '+game.best));
@@ -73,39 +73,46 @@ $('custom').onclick=()=>{
   const pick=el('button','Select images','primary');
   pick.onclick=()=>$('files').click();
   modal('Use your own artwork',
-    el('p','Choose PNG, JPG or WebP images you have permission to use. Name each file after the full skin name, for example High Noon Lucian.jpg. Spaces and punctuation are ignored.'),
-    el('p','Matching pictures replace the original scenes for this tab only. They stay on your device. Reloading removes them.'),
+    el('p','Choose PNG, JPG or WebP images you have permission to use. Use the full skin name or the champion ID and skin number. High Noon Lucian.jpg and Lucian_8.jpg both work.'),
+    el('p','Matching images replace the scenery in this tab and show all four edges. They stay on your device. Reloading removes them.'),
     el('small',customArt.size+' matching pictures loaded.'),pick);
 };
-$('files').onchange=()=>{
-  const valid=new Set(Object.values(realms).flatMap(r=>Object.values(r)).map(keyOf));
-  let added=0;
-  for(const file of $('files').files){
-    const key=keyOf(file.name.replace(/\.[^.]+$/,''));
-    if(!valid.has(key)||!/^image\/(jpeg|png|webp)$/.test(file.type))continue;
-    if(customArt.has(key))URL.revokeObjectURL(customArt.get(key));
-    customArt.set(key,URL.createObjectURL(file));added++;
+$('files').onchange=async()=>{
+  const files=Array.from($('files').files);
+  $('files').value='';
+  const added=new Set();
+  for(const file of files){
+    const key=artworkKey(file.name);
+    if(!key||!/^image\/(jpeg|png|webp)$/.test(file.type))continue;
+    const url=URL.createObjectURL(file);
+    const image=new Image();
+    image.src=url;
+    try { await image.decode(); }
+    catch { URL.revokeObjectURL(url);continue; }
+    const old=customArt.get(key);
+    customArt.set(key,{url,ratio:image.naturalWidth+'/'+image.naturalHeight});
+    if(old)URL.revokeObjectURL(old.url);
+    added.add(key);
   }
-  $('files').value='';dismiss();scene();message(added?added+' matching images loaded.':'No matching file names found.');
+  dismiss();scene();
+  message(added.size?added.size+(added.size===1?' image loaded.':' images loaded.'):'No matching images found.');
 };
 function scene(){
-  const n=+game.art,art=document.querySelector('#zoom .art');
-  const url=customArt.get(keyOf(realms[game.champ][n]));
-  art.style.backgroundImage=url?'url("'+url+'")':'';
-  art.style.backgroundSize=url?'cover':'';
-  art.style.backgroundPosition=url?'center':(0.25+n%3*49.75)+'% '+(2.3+Math.floor(n/3)*47.7)+'%';
-  const count=game.end?8:state.solved.size;
-  const open=new Set(pieces.slice(0,count).flat());
-  const cover=document.querySelector('#zoom .cover');
-  if(!cover.childElementCount){
-    for(let i=0;i<16;i++){
-      const t=el('span','','veil');
-      t.style.top=Math.floor(i/4)*25+'%';t.style.left=i%4*25+'%';cover.append(t);
-    }
-  }
-  [...cover.children].forEach((t,i)=>t.classList.toggle('clear',open.has(i)));
-  document.querySelector('#zoom .sigil').hidden=count>6;
-  $('percent').textContent=Math.round(100*count/8)+'% revealed';
+  const n=+game.art,frame=document.querySelector('#zoom .scene');
+  const art=frame.querySelector('.art');
+  const custom=customArt.get(keyOf(realms[game.champ][n]));
+  // Preserve the supplied frame, including its outermost pixels, at both zoom levels.
+  frame.style.aspectRatio=custom?.ratio||'';
+  art.style.backgroundImage=custom?'url("'+custom.url+'")':'';
+  art.style.backgroundSize=custom?'100% 100%':'';
+  art.style.backgroundPosition=custom?'center':(0.25+n%3*49.75)+'% '+(2.3+Math.floor(n/3)*47.7)+'%';
+  const progress=revealProgress(state.solved.size,board.words.length,!!game.end);
+  frame.style.setProperty('--inset',progress.inset+'%');
+  frame.style.setProperty('--scale',progress.scale);
+  frame.classList.toggle('sealed',progress.percent===0);
+  frame.classList.toggle('open',progress.percent===100);
+  $('percent').textContent=progress.percent+'% revealed';
+  $('zoom').setAttribute('aria-label','Enlarge mystery scene, '+$('percent').textContent);
 }
 function start(){
   game ||= newRound();
@@ -130,7 +137,6 @@ function start(){
     $('board').append(node);
   }
   document.querySelector('.ticks').replaceChildren(...board.words.map(()=>el('i')));
-  document.querySelector('.cover').replaceChildren();
   $('roundNo').textContent='Round '+String(game.turn).padStart(2,'0');
   $('who').value='';$('who').disabled=false;choose('');
   if(game.guesses.some(g=>g.right))choose(game.champ);

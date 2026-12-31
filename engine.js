@@ -9,8 +9,46 @@ const realms = {
   Thresh:  {7:'Dark Star Thresh', 1:'Spirit Blossom Thresh', 2:'High Noon Thresh'},
   Braum:   {8:'Santa Braum', 6:'Pool Party Braum'}
 };
-const pieces = [[0,15],[3,12],[4,11],[2,13],[7,8],[1,14],[5,10],[6,9]];
 const keyOf = name => name.toLowerCase().replace(/[^a-z0-9]/g,'');
+// Match files supplied by the player using the Data Dragon 16.24.1 skin
+// number, which is independent of the position in the skin list.
+const fileAliases = {
+  Ahri_27: realms.Ahri[1],
+  Ahri_14: realms.Ahri[3],
+  Lucian_8: realms.Lucian[2],
+  Lucian_6: realms.Lucian[4],
+  Lux_6: realms.Lux[3],
+  Lux_17: realms.Lux[7],
+  Vayne_14: realms.Vayne[1],
+  Vayne_11: realms.Vayne[4],
+  Ashe_76: realms.Ashe[1],
+  Ashe_17: realms.Ashe[2],
+  Ashe_8: realms.Ashe[4],
+  Ashe_4: realms.Ashe[5],
+  Taliyah_11: realms.Taliyah[3],
+  Taliyah_3: realms.Taliyah[6],
+  Thresh_17: realms.Thresh[1],
+  Thresh_6: realms.Thresh[2],
+  Thresh_5: realms.Thresh[7],
+  Braum_33: realms.Braum[6],
+  Braum_10: realms.Braum[8]
+};
+const artworkKeys = new Map();
+for(const [alias,name] of Object.entries(fileAliases)){
+  artworkKeys.set(keyOf(alias),keyOf(name));
+  artworkKeys.set(keyOf(name),keyOf(name));
+}
+function artworkKey(filename){
+  return artworkKeys.get(keyOf(filename.replace(/\.[^.]+$/,'')));
+}
+
+// Keep the same fraction of the width and height covered. Squaring that
+// fraction gives the remaining area, so each answer reveals an equal share.
+function revealProgress(solved,total,finished=false){
+  const fraction=finished?1:solved/total;
+  const scale=Math.sqrt(1-fraction);
+  return {inset:50*(1-scale),scale,percent:Math.round(100*fraction)};
+}
 const tries = 5;
 function shuffle(arr) {
   const copy = [...arr];

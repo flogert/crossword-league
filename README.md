@@ -1,6 +1,6 @@
 # Crossword League
 
-A browser game about Runeterra lore. Each of eight interconnected clues points toward a mystery champion or their world. Every solved word clears two tiles from a hidden scene. The first six words reveal the perimeter, and the last two open the center.
+A browser game about Runeterra lore. Each of eight interconnected clues points toward a mystery champion or their world. Every correct word reveals another 12.5% of the picture, starting on all four edges and moving inward. The center stays covered until the eighth word or the end of the round.
 
 ## Play
 
@@ -15,13 +15,13 @@ Open index.html in a browser. For a local HTTP server, run `npm start` with Pyth
 
 The roster uses [syllable-league's data.json](https://github.com/flogert/syllable-league/blob/main/data.json). The game checks that source and [Riot Data Dragon](https://developer.riotgames.com/docs/lol#data-dragon) for champion and skin metadata. The included snapshot covers 173 champions and 1,976 non-default skin names from patch 16.24.1. Only champions with hand-written grids in puzzles.js are mystery answers. No keys or server-side processing are required.
 
-The included illustrations are original fantasy scenery. The lore clues identify the champion, and the scenery suggests the skin line. The game does not download Riot splash images. To use your own pictures, select **Use your own artwork** and choose images named after full skin names, such as `High Noon Lucian.jpg` or `PROJECT Vayne.webp`. Use images you have permission to use. Matching ignores spaces and punctuation. Pictures are temporary browser object URLs. They are never uploaded or persisted.
+The included illustrations are original fantasy scenery. The lore clues identify the champion, and the scenery suggests the skin line. The game does not download Riot splash images. To use your own pictures, select **Use your own artwork** and choose images named after full skin names, such as `High Noon Lucian.jpg` or `PROJECT Vayne.webp`. Use images you have permission to use. Files can also use a champion ID and a Data Dragon skin number, such as `Lucian_8.jpg`. Matching ignores spaces and punctuation. Both views preserve the full picture. Pictures are temporary browser object URLs. They are never uploaded or persisted.
 
 ## Development
 
 - Run `npm test` with Node 20+ to verify crossings, answers, deck rotation, guesses and reveal order.
 - Run `npm run bundle` to build a single offline-capable dist/Crossword-League.html.
-- Add eight connected entries per champion to puzzles.js with zero-based coordinates. Map the champion to scene numbers and full skin names in engine.js. The 3 by 3 atlas is indexed in reading order, with index 0 reserved for the page background.
+- Add eight connected entries per champion to puzzles.js with zero-based coordinates. Map the champion to scene numbers and full skin names in engine.js and update fileAliases with the matching skin numbers. The 3 by 3 atlas is indexed in reading order, with index 0 reserved for the page background.
 - The game is client-side and intended for casual play. Answers can be inspected in source.
 
 Crossword League is an unofficial fan project. League of Legends and its associated names belong to Riot Games. Riot Games does not sponsor or endorse this game.

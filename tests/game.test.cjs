@@ -3,8 +3,8 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const vm=require('node:vm');
 const src=['catalog','puzzles','engine','data'].map(x=>fs.readFileSync(x+'.js','utf8')).join('\n');
-const {puzzles,realms,roster,fallbackSkins,boardFor,inspect,newRound,guess,pieces,finish,loadSkins}=
-  vm.runInNewContext(src+';({puzzles,realms,roster,fallbackSkins,boardFor,inspect,newRound,guess,pieces,finish,loadSkins})',
+const {puzzles,realms,roster,fallbackSkins,boardFor,inspect,newRound,guess,revealProgress,artworkKey,fileAliases,keyOf,finish,loadSkins}=
+  vm.runInNewContext(src+';({puzzles,realms,roster,fallbackSkins,boardFor,inspect,newRound,guess,revealProgress,artworkKey,fileAliases,keyOf,finish,loadSkins})',
     {fetch:async()=>{throw Error('offline')},AbortController,setTimeout,clearTimeout});
 for(const champ of Object.keys(realms)){
   test(champ+' has connected, numbered entries with no stray words',()=>{
@@ -44,9 +44,32 @@ for(const champ of Object.keys(realms)){
     }
   });
 }
-test('first six reveals are all peripheral',()=>{
-  assert.equal(new Set(pieces.flat()).size,16);
-  for(const i of pieces.slice(0,6).flat())assert.ok(i<4||i>=12||i%4===0||i%4===3);
+test('every word uncovers an equal area from all four sides, with the center last',()=>{
+  let previous=-1;
+  for(let step=0;step<=8;step++){
+    const {inset,scale,percent}=revealProgress(step,8);
+    assert.ok(inset>previous && inset<=50);
+    assert.ok(Math.abs(1-(1-2*inset/100)**2-step/8)<1e-9);
+    assert.equal(percent,Math.round(step*12.5));
+    assert.ok(Math.abs(scale-(1-2*inset/100))<1e-9);
+    assert.equal(scale>0,step<8);
+    previous=inset;
+  }
+  assert.equal(revealProgress(0,8).inset,0);
+  assert.equal(revealProgress(8,8).inset,50);
+});
+test('finishing a round uncovers everything regardless of progress',()=>{
+  for(let step=0;step<=8;step++)assert.equal(revealProgress(step,8,true).scale,0);
+});
+test('local artwork matches the name or numbered alias for each possible skin',()=>{
+  const names=Object.values(realms).flatMap(Object.values);
+  assert.deepEqual(Object.values(fileAliases).sort(),names.sort());
+  for(const [alias,name] of Object.entries(fileAliases)){
+    assert.equal(artworkKey(alias+'.jpg'),keyOf(name));
+    assert.equal(artworkKey(name.replace(':','')+'.WEBP'),keyOf(name));
+  }
+  assert.equal(artworkKey('Lucian_8.jpg'),keyOf('High Noon Lucian'));
+  assert.equal(artworkKey('Lucian_99999.png'),undefined);
 });
 test('no champion repeats before deck is empty, next round changes champion',()=>{
   let g;
