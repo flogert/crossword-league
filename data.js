@@ -29,14 +29,20 @@ async function loadCatalog() {
   } catch { /* use the local snapshot */ }
 }
 function localSkins(id) {
-  return fallbackSkins[id] || [];
+  return skinsById.get(id) || fallbackSkins[id] || [];
 }
 async function loadSkins(id) {
   if(skinsById.has(id))return skinsById.get(id);
   try {
     const result=await readJSON(dragon+'/cdn/'+(version||'16.24.1')+'/data/en_US/champion/'+id+'.json');
-    const skins=result.data[id].skins.filter(s=>s.num && s.parentSkin==null && typeof s.name==='string').map(s=>s.name);
-    const list=[...new Set([...skins,...localSkins(id)])];
+    // Keep the official number with each name, including nonconsecutive IDs.
+    const byName=new Map(localSkins(id).map(s=>[s.name,s]));
+    for(const {name,num,parentSkin} of result.data[id].skins){
+      if(parentSkin==null && Number.isSafeInteger(num) && num>0 && typeof name==='string' && name.trim()){
+        byName.set(name,{name,num});
+      }
+    }
+    const list=[...byName.values()];
     skinsById.set(id,list);
     return list;
   } catch { return localSkins(id); }

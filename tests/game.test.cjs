@@ -3,8 +3,8 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const vm=require('node:vm');
 const src=['catalog','puzzles','engine','data'].map(x=>fs.readFileSync(x+'.js','utf8')).join('\n');
-const {puzzles,realms,roster,fallbackSkins,boardFor,inspect,newRound,guess,revealProgress,artworkKey,fileAliases,keyOf,finish,loadSkins}=
-  vm.runInNewContext(src+';({puzzles,realms,roster,fallbackSkins,boardFor,inspect,newRound,guess,revealProgress,artworkKey,fileAliases,keyOf,finish,loadSkins})',
+const {puzzles,realms,roster,fallbackSkins,boardFor,inspect,newRound,withRoundSkin,guess,revealProgress,artworkKey,fileAliases,keyOf,finish,loadSkins}=
+  vm.runInNewContext(src+';({puzzles,realms,roster,fallbackSkins,boardFor,inspect,newRound,withRoundSkin,guess,revealProgress,artworkKey,fileAliases,keyOf,finish,loadSkins})',
     {fetch:async()=>{throw Error('offline')},AbortController,setTimeout,clearTimeout});
 for(const champ of Object.keys(realms)){
   test(champ+' has connected, numbered entries with no stray words',()=>{
@@ -32,9 +32,13 @@ for(const champ of Object.keys(realms)){
     assert.ok(roster[champ]);
     const options=await loadSkins(champ);
     for(const [art,skin] of Object.entries(realms[champ])){
-      assert.ok(options.includes(skin));assert.ok(+art>=1 && +art<=8);
-      const g={...newRound(),champ,art};
-      const wrong=fallbackSkins[champ].find(s=>s!==skin);
+      const target=options.find(s=>s.name===skin);
+      assert.ok(target && Number.isInteger(target.num) && target.num>0);
+      assert.ok(+art>=1 && +art<=8);
+      const g=withRoundSkin({...newRound(),champ,art});
+      assert.equal(g.skinName,skin);
+      assert.equal(g.skinNum,target.num);
+      const wrong=fallbackSkins[champ].find(s=>s.name!==skin).name;
       assert.equal(guess(g,champ,wrong),'champion');
       assert.equal(guess(g,champ,wrong),'repeat');
       assert.equal(g.guesses.length,1);
@@ -77,6 +81,8 @@ test('no champion repeats before deck is empty, next round changes champion',()=
     const champs=new Set();
     for(let i=0;i<8;i++){
       const old=g; g=newRound(g);champs.add(g.champ);
+      assert.equal(g.skinName,realms[g.champ][g.art]);
+      assert.equal(g.skinNum,fallbackSkins[g.champ].find(s=>s.name===g.skinName).num);
       assert.notEqual(g.champ,old?.champ);
       assert.notEqual(g.art,old?.last[g.champ]);
     }
@@ -87,4 +93,31 @@ test('five misses lose the game and reset the streak',()=>{
   const g=newRound();g.streak=2;
   for(let i=0;i<5;i++) guess(g,'Teemo','test'+i);
   assert.equal(g.end,'lost');assert.equal(g.streak,0);
+});
+
+test('a saved round gains its Data Dragon number without changing progress',()=>{
+  const old={champ:'Ashe',art:'1',turn:4,letters:{'0,0':'A'},hints:['0,0'],streak:3};
+  const restored=withRoundSkin(old);
+  assert.equal(restored.skinNum,76);
+  assert.equal(restored.skinName,'Spirit Blossom Ashe');
+  for(const [key,value] of Object.entries(old))assert.deepEqual(restored[key],value);
+  assert.equal(withRoundSkin({...restored,skinNum:1}).skinNum,76);
+});
+test('live skin records keep num, skip chromas and merge with the offline catalog',async()=>{
+  let requests=0;
+  const skins=[
+    {num:0,name:'default'}, {num:77,name:'New skin'},
+    {num:78,name:'Chroma',parentSkin:77}, {num:8,name:'High Noon Lucian'},
+    {num:null,name:'Invalid'}
+  ];
+  const fetch=async()=>{requests++;return {ok:true,json:async()=>({data:{Lucian:{skins}}})}};
+  const load=vm.runInNewContext(src+';loadSkins',{fetch,AbortController,setTimeout,clearTimeout});
+  const result=await load('Lucian');
+  assert.equal(result.find(s=>s.name==='New skin').num,77);
+  assert.equal(result.filter(s=>s.name==='High Noon Lucian').length,1);
+  assert.equal(result.find(s=>s.name==='High Noon Lucian').num,8);
+  assert.ok(result.some(s=>s.name==='PROJECT: Lucian' && s.num===6));
+  assert.ok(!result.some(s=>['default','Chroma','Invalid'].includes(s.name)));
+  assert.equal(await load('Lucian'),result);
+  assert.equal(requests,1);
 });

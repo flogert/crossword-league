@@ -10,29 +10,22 @@ const realms = {
   Braum:   {8:'Santa Braum', 6:'Pool Party Braum'}
 };
 const keyOf = name => name.toLowerCase().replace(/[^a-z0-9]/g,'');
-// Match files supplied by the player using the Data Dragon 16.24.1 skin
-// number, which is independent of the position in the skin list.
-const fileAliases = {
-  Ahri_27: realms.Ahri[1],
-  Ahri_14: realms.Ahri[3],
-  Lucian_8: realms.Lucian[2],
-  Lucian_6: realms.Lucian[4],
-  Lux_6: realms.Lux[3],
-  Lux_17: realms.Lux[7],
-  Vayne_14: realms.Vayne[1],
-  Vayne_11: realms.Vayne[4],
-  Ashe_76: realms.Ashe[1],
-  Ashe_17: realms.Ashe[2],
-  Ashe_8: realms.Ashe[4],
-  Ashe_4: realms.Ashe[5],
-  Taliyah_11: realms.Taliyah[3],
-  Taliyah_3: realms.Taliyah[6],
-  Thresh_17: realms.Thresh[1],
-  Thresh_6: realms.Thresh[2],
-  Thresh_5: realms.Thresh[7],
-  Braum_33: realms.Braum[6],
-  Braum_10: realms.Braum[8]
-};
+// The scene index identifies local artwork. Skin numbers come from Data Dragon.
+function withRoundSkin(round,skins=fallbackSkins[round.champ]){
+  const skinName=realms[round.champ][round.art];
+  const skin=skins.find(s=>s.name===skinName);
+  if(!skin)throw Error('Missing skin metadata for '+skinName);
+  return {...round,skinName,skinNum:skin.num};
+}
+
+// Derive accepted local filenames from the same records as the round.
+const fileAliases = {};
+for(const [champ,scenes] of Object.entries(realms)){
+  for(const art of Object.keys(scenes)){
+    const {skinName,skinNum}=withRoundSkin({champ,art});
+    fileAliases[champ+'_'+skinNum]=skinName;
+  }
+}
 const artworkKeys = new Map();
 for(const [alias,name] of Object.entries(fileAliases)){
   artworkKeys.set(keyOf(alias),keyOf(name));
@@ -70,8 +63,8 @@ function newRound(previous) {
   const options = Object.keys(realms[champ]).filter(k=>k!==last[champ]);
   const art = shuffle(options)[0];
   last[champ]=art;
-  return {turn, deck, champ, art, last, letters:{}, hints:[], guesses:[], end:'', streak:previous?.streak || 0,
-    wins:previous?.wins || 0, best:previous?.best || 0};
+  return withRoundSkin({turn, deck, champ, art, last, letters:{}, hints:[], guesses:[], end:'', streak:previous?.streak || 0,
+    wins:previous?.wins || 0, best:previous?.best || 0});
 }
 function boardFor(champ) {
   const tiles = {}, numbers = new Map();
@@ -113,7 +106,7 @@ function finish(game,outcome) {
 function guess(game,id,skin) {
   if(game.end) return;
   const right=id===game.champ;
-  const match=keyOf(skin)===keyOf(realms[game.champ][game.art]);
+  const match=keyOf(skin)===keyOf(game.skinName);
   if(game.guesses.some(g=>g.id===id && keyOf(g.skin)===keyOf(skin))) return 'repeat';
   game.guesses.push({id,skin,right});
   if(right && match) finish(game,'won');

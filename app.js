@@ -12,7 +12,8 @@ const customArt = new Map();
 try {
   const saved=JSON.parse(localStorage.getItem(storeKey));
   if(saved && realms[saved.game.champ]?.[saved.game.art]) {
-    game=saved.game; muted=saved.muted;
+    // Older saves have only champ and art. Preserve progress while adding skin metadata.
+    game=withRoundSkin(saved.game); muted=saved.muted;
   }
 } catch {}
 function save(){
@@ -100,7 +101,7 @@ $('files').onchange=async()=>{
 function scene(){
   const n=+game.art,frame=document.querySelector('#zoom .scene');
   const art=frame.querySelector('.art');
-  const custom=customArt.get(keyOf(realms[game.champ][n]));
+  const custom=customArt.get(keyOf(game.skinName));
   // Preserve the supplied frame, including its outermost pixels, at both zoom levels.
   frame.style.aspectRatio=custom?.ratio||'';
   art.style.backgroundImage=custom?'url("'+custom.url+'")':'';
@@ -204,7 +205,7 @@ function draw(){
   $('activeGuess').hidden=!!game.end;$('result').hidden=!game.end;
   if(game.end){
     message();$('typing').blur();
-    $('answer').textContent=realms[game.champ][game.art];
+    $('answer').textContent=game.skinName;
     $('outcome').textContent=game.end==='won'?'Correct!':game.end==='gave'?'Answer revealed':'Out of guesses';
     $('summary').textContent=state.solved.size+' words solved · '+game.guesses.length+' of 5 guesses used';
   }
@@ -272,13 +273,21 @@ function identify(value){
   return Object.keys(names).find(id=>keyOf(names[id])===key)||'';
 }
 function choose(id){
-  champId=id;options=localSkins(id);
+  champId=id;options=localSkins(id).map(s=>s.name);
   $('skin').value='';$('skin').disabled=!id;
   if(!id)return;
   $('who').value=names[id];
+  const round=game;
   loadSkins(id).then(skins=>{
-    if(champId!==id)return;
-    options=skins;
+    if(game!==round || champId!==id)return;
+    options=skins.map(s=>s.name);
+    if(id===game.champ){
+      const target=skins.find(s=>s.name===game.skinName);
+      if(target && target.num!==game.skinNum){
+        game.skinNum=target.num;
+        save();
+      }
+    }
     if(document.activeElement===$('skin'))skinPicker.open();
   });
 }
