@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#06141f">
+  <title>Crossword League · A Runeterra lore game</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <svg class="sprites" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="crest" viewBox="0 0 48 48"><path d="M24 2 43 24 24 46 5 24Z M2 15l8 4 3 11-9-7zm44 0-8 4-3 11 9-7z"/><path fill="#42dbc8" d="m24 9 7 15-7 15-7-15Z"/><path fill="#062736" d="m24 16 3 8-3 8-3-8Z"/></symbol>
+    <symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></symbol>
+    <symbol id="grid" viewBox="0 0 24 24"><path d="M9 2h6v7h7v6h-7v7H9v-7H2V9h7zM9 9h6v6H9z"/><path fill="currentColor" d="M16 3h5v5h-5zM3 16h5v5H3z"/></symbol>
+    <symbol id="eye" viewBox="0 0 24 24"><path d="M1 12Q12-3 23 12 12 27 1 12Z"/><circle cx="12" cy="12" r="4"/></symbol>
+    <symbol id="flame" viewBox="0 0 24 24"><path d="M11 2c0 6-7 7-7 13a8 8 0 0 0 16 0q0-4-3-7 0 3-2 4c1-4-1-8-4-10Z"/><path d="M12 14c0 2-3 3-3 5a3 3 0 0 0 6 0q0-3-3-5Z"/></symbol>
+    <symbol id="audio" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 8q4 4 0 8m3-11q7 7 0 14"/></symbol>
+    <symbol id="mute" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 9l6 6m0-6-6 6"/></symbol>
+    <symbol id="help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 4.5 2.6Q12 12.5 12 14m0 3h.01"/></symbol>
+    <symbol id="next" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="hint" viewBox="0 0 24 24"><path d="M9 18h6m-5 3h4m-5-6c0-2-4-2-4-7a7 7 0 0 1 14 0c0 5-4 5-4 7z"/></symbol>
+    <symbol id="helmet" viewBox="0 0 24 24"><path d="M4 12V8q2-5 8-6 6 1 8 6v4l-2 2v5l-4 3v-8l4-4-6 2-6-2 4 4v8l-4-3v-5zM12 2v6"/></symbol>
+    <symbol id="gem" viewBox="0 0 24 24"><path d="M2 9l5-6h10l5 6-10 13zM2 9h20M12 22 8 9l4-6 4 6z"/></symbol>
+    <symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5 11-11"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="M6 6l12 12m0-12L6 18"/></symbol>
+    <symbol id="expand" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></symbol>
+  </svg>
+  <div class="world"></div>
+  <header><nav>
+    <div class="brand"><svg><use href="#crest"/></svg><span>Crossword <b>League</b></span></div>
+    <div class="tools">
+      <button id="stats" title="View records"><svg><use href="#flame"/></svg><span id="streak">0</span><span class="wide">Streak</span></button>
+      <button id="sound" aria-label="Mute sounds"><svg><use href="#audio"/></svg></button>
+      <button id="helpBtn" aria-label="How to play"><svg><use href="#help"/></svg><span class="wide">How to play</span></button>
+    </div>
+  </nav></header>
+  <main>
+    <div class="round"><span id="roundNo"></span></div>
+    <div class="columns">
+      <section class="panel puzzle">
+        <div class="panelHead"><h1><svg><use href="#grid"/></svg>Lore Crossword</h1>
+          <button id="all"><svg><use href="#book"/></svg>All clues</button>
+        </div>
+        <div id="playfield">
+          <div id="board" role="group" aria-label="Crossword"></div>
+          <input id="typing" aria-label="Type crossword letters" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text" enterkeyhint="next">
+        </div>
+        <div class="clueWrap">
+          <button id="prev" aria-label="Previous clue"><svg><use href="#next"/></svg></button>
+          <div id="clue" aria-live="polite"><div><b id="which"></b><span id="size"></span></div><p id="text"></p></div>
+          <button id="nextClue" aria-label="Next clue"><svg><use href="#next"/></svg></button>
+        </div>
+        <div class="under">
+          <div><span id="count"></span> solved</div>
+          <div class="ticks" aria-hidden="true"></div>
+          <button id="letter"><svg><use href="#hint"/></svg><span id="hintLabel"></span></button>
+        </div>
+      </section>
+      <section class="panel mystery">
+        <div class="panelHead"><h2><svg><use href="#eye"/></svg>Mystery Skin</h2>
+          <span id="percent"></span>
+        </div>
+        <button id="zoom" aria-label="Enlarge mystery scene">
+          <span class="scene">
+            <span class="art"></span><span class="cover"></span>
+            <span class="sigil">
+              <svg viewBox="0 0 160 160" aria-hidden="true">
+                <g fill="none" stroke="currentColor">
+                  <circle cx="80" cy="80" r="61" opacity=".4"/>
+                  <circle cx="80" cy="80" r="56" stroke-dasharray="1 5" opacity=".9"/>
+                  <path d="M80 5 142 80 80 155 18 80Z" opacity=".8"/>
+                  <path d="M80 18 131 80 80 142 29 80Z" fill="#081b31" fill-opacity=".88" stroke-width="1.6"/>
+                  <path d="M80 24 125 80 80 136 35 80Z" opacity=".45"/>
+                  <path d="M8 80h24m96 0h24M80 7v19m0 108v19"/>
+                </g>
+                <path d="M80 0l4 11-4 8-4-8zM80 160l4-11-4-8-4 8zM4 80l8-3 6 3-6 3zm152 0-8-3-6 3 6 3z" fill="currentColor"/>
+              </svg><span>?</span>
+            </span>
+          </span>
+          <span class="enlarge"><svg><use href="#expand"/></svg></span>
+        </button>
+        <div id="activeGuess">
+          <p id="guide">Solve words to uncover the scene. Guess both names to win.</p>
+          <div class="attempts"><span id="attemptText"></span><div id="gems"></div></div>
+          <form id="guess" autocomplete="off">
+            <div class="field"><svg><use href="#helmet"/></svg>
+              <input id="who" role="combobox" aria-expanded="false" aria-controls="whoList" aria-label="Champion" placeholder="Choose champion" spellcheck="false">
+              <svg class="chev"><use href="#next"/></svg><div id="whoList" class="list" role="listbox" hidden></div>
+            </div>
+            <div class="field"><svg><use href="#gem"/></svg>
+              <input id="skin" role="combobox" aria-expanded="false" aria-controls="skinList" aria-label="Skin" placeholder="Choose skin" spellcheck="false" disabled>
+              <svg class="chev"><use href="#next"/></svg><div id="skinList" class="list" role="listbox" hidden></div>
+            </div>
+            <button class="primary" id="submit">Submit guess <svg><use href="#arrow"/></svg></button>
+          </form>
+          <div class="guessFoot"><button id="history">Guesses (0)</button><button id="give">Give up</button></div>
+        </div>
+        <div id="result" hidden>
+          <b id="outcome"></b><h2 id="answer"></h2><p id="summary"></p>
+          <button id="advance" class="primary">Next round <svg><use href="#arrow"/></svg></button>
+        </div>
+        <div id="message" role="status"></div>
+      </section>
+    </div>
+    <footer><span>Unofficial fan game · Original scenery</span><i></i><button id="custom">Use your own artwork</button></footer>
+  </main>
+  <dialog id="modal"><div class="panelHead"><h2 id="modalTitle"></h2><button id="closeBtn" aria-label="Close"><svg><use href="#close"/></svg></button></div><div id="body"></div></dialog>
+  <input type="file" id="files" accept="image/jpeg,image/png,image/webp" multiple hidden>
+  <script src="catalog.js"></script>
+  <script src="puzzles.js"></script>
+  <script src="engine.js"></script>
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

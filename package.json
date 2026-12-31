@@ -1,0 +1,11 @@
+{
+  "name": "crossword-league",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A lore crossword with an edge-first mystery skin reveal",
+  "scripts": {
+    "test": "node --test tests/*.test.cjs",
+    "start": "python3 -m http.server 8080 --bind 127.0.0.1",
+    "bundle": "node bundle.cjs"
+  }
+}
